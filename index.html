@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>向阳花 Station</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        :root {
+            --text-main: #1d1d1f; --text-muted: #86868b;
+            --custom-bg: radial-gradient(at 0% 0%, #e0e5ec 0px, transparent 50%), radial-gradient(at 100% 0%, #d5ddec 0px, transparent 50%), #f5f5f7;
+            --bg-overlay: linear-gradient(rgba(255,255,255,0.4), rgba(255,255,255,0.4));
+            
+            --panel-bg-rgb: 255, 255, 255;
+            --card-bg-rgb: 255, 255, 255;
+            --panel-alpha: 0.65;
+            --card-alpha: 0.55;
+            --blur-radius: 12px;
+
+            --solid-bg: rgba(255, 255, 255, 0.95); --solid-card: rgba(255, 255, 255, 0.9);
+            --glass-bg: rgba(var(--panel-bg-rgb), var(--panel-alpha)); 
+            --glass-card: rgba(var(--card-bg-rgb), var(--card-alpha));
+            --glass-border: rgba(255, 255, 255, 0.6); 
+            --glass-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.05);
+            
+            --input-bg: rgba(255, 255, 255, 0.8); --input-border: rgba(255, 255, 255, 0.9);
+            
+            --apple-blue: #007aff; --apple-green: #34c759; --apple-red: #ff3b30; --apple-orange: #ff9500; --apple-purple: #af52de;
+            --apple-separator: rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] {
+            --text-main: #f5f5f7; --text-muted: #98989d;
+            --custom-bg: radial-gradient(at 20% 20%, #151520 0px, transparent 50%), radial-gradient(at 80% 80%, #101018 0px, transparent 50%), #000000;
+            --bg-overlay: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6));
+            
+            --panel-bg-rgb: 30, 30, 35;
+            --card-bg-rgb: 40, 40, 45;
+
+            --glass-border: rgba(255, 255, 255, 0.1); --glass-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.3);
+            --input-bg: rgba(0, 0, 0, 0.6); --input-border: rgba(255, 255, 255, 0.15);
+            --apple-blue: #0a84ff; --apple-green: #30d158; --apple-red: #ff453a; --apple-orange: #ff9f0a; --apple-purple: #bf5af2;
+            --apple-separator: rgba(255,255,255,0.1);
+        }
+
+        body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--text-main); margin: 0; padding: 15px; box-sizing: border-box; min-height: 100vh; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; }
+        .bg-layer { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-image: var(--bg-overlay), var(--custom-bg); background-size: cover; background-position: center; z-index: -1; transition: background-image 0.5s ease; }
+        .app-container { width: 100%; max-width: 3200px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; flex: 1; z-index: 1; }
+
+        .top-nav { display: flex; justify-content: center; align-items: center; position: relative; height: 40px; flex-shrink: 0;}
+        h1 { font-size: clamp(20px, 2vw, 26px); font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
+        .top-right-tools { position: absolute; right: 0; display: flex; gap: 10px; }
+        .tool-btn { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; color: var(--text-main); transition: transform 0.2s; background: var(--glass-card); border: 1px solid var(--glass-border); backdrop-filter: blur(var(--blur-radius)); }
+        .tool-btn:hover { transform: scale(1.1); background: var(--input-bg); }
+
+        .glass-panel { background: var(--glass-bg); backdrop-filter: blur(var(--blur-radius)); -webkit-backdrop-filter: blur(var(--blur-radius)); border: 1px solid var(--glass-border); border-radius: 16px; padding: 15px; box-shadow: var(--glass-shadow); transition: background 0.3s, backdrop-filter 0.3s; }
+        .glass-card { background: var(--glass-card); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px solid var(--glass-border); transition: background 0.3s;}
+
+        .header-controls { display: flex; justify-content: flex-start; align-items: center; gap: 20px; }
+        .select-group { display: flex; align-items: center; gap: 10px; flex: none; width: auto; }
+        select, input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main); padding: 8px 12px; font-size: 15px; border-radius: 10px; outline: none; font-weight: 600; box-sizing: border-box; }
+        select { width: 180px; }
+        select:focus, input:focus { border-color: var(--apple-blue); box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2); }
+        .btn-group { display: flex; gap: 8px; }
+        button { padding: 8px 14px; font-size: 14px; font-weight: 600; border-radius: 10px; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: transform 0.1s; }
+        button:active { transform: scale(0.95); }
+        .btn-new { background: var(--apple-blue); color: white; }
+        .btn-del { background: rgba(255, 59, 48, 0.15); color: var(--apple-red); }
+        .btn-add { background: var(--apple-green); color: white; }
+        .btn-rename { background: rgba(175, 82, 222, 0.15); color: var(--apple-purple); }
+
+        .target-panel { display: flex; justify-content: space-around; align-items: center; gap: 10px; height: 100%; box-sizing: border-box;}
+        #targetInput { width: 150px; font-family: monospace; font-size: 17px; text-align: center; }
+        .eta-display { background: var(--glass-card); padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 15px; color: var(--apple-red); }
+
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; }
+        .card-title { font-size: 14px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 600;}
+        .card-value { font-size: clamp(24px, 3vw, 32px); font-weight: 700; letter-spacing: -0.5px;}
+
+        .input-row { display: flex; justify-content: center; align-items: center; gap: 25px; flex-wrap: wrap; flex-shrink: 0;}
+        .input-group { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; justify-content: center; }
+        .input-wrapper { display: flex; align-items: center; gap: 8px; flex: none;}
+        #flowerInput { width: 180px; text-align: center;}
+        #timeInput { width: 195px; text-align: center; }
+
+        .app-grid { display: flex; flex-direction: column; gap: 15px; flex: 1; min-height: 0; }
+        .item-chart { display: flex; flex-direction: column; position: relative; min-height: 300px; }
+        .item-table { display: flex; flex-direction: column; padding: 0; overflow: hidden; min-height: 400px; }
+
+        @media (min-width: 1100px) {
+            .app-grid {
+                display: grid; grid-template-columns: 1.5fr 1fr;
+                grid-template-rows: max-content max-content max-content 1fr;
+                grid-template-areas: "controls target" "summary table" "input table" "chart table";
+                align-items: stretch; height: calc(100vh - 80px);
+            }
+            .item-controls { grid-area: controls; }
+            .item-target   { grid-area: target; margin-bottom: 0; }
+            .item-summary  { grid-area: summary; }
+            .item-input    { grid-area: input; }
+            .item-chart    { grid-area: chart; min-height: 0; } 
+            .item-table    { grid-area: table; min-height: 0; height: 100%;}
+        }
+
+        .table-responsive { flex: 1; overflow-y: auto; overflow-x: auto; scrollbar-width: thin; scrollbar-color: rgba(150,150,150,0.5) transparent; position: relative;}
+        .table-responsive::-webkit-scrollbar { width: 6px; height: 6px; }
+        .table-responsive::-webkit-scrollbar-thumb { background: rgba(150,150,150,0.4); border-radius: 6px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 520px; text-align: center; margin-bottom: auto; }
+        thead th { position: sticky; top: 0; z-index: 10; background: var(--input-bg); padding: 8px 10px; color: var(--text-muted); font-weight: 600; font-size: 12px; letter-spacing: 0.5px; border-bottom: 1px solid var(--apple-separator); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+        tbody tr { height: 34px; } 
+        tbody td { padding: 6px 10px; border-bottom: 1px solid var(--apple-separator); vertical-align: middle; }
+
+        @keyframes flashRow {
+            0% { background-color: rgba(52, 199, 89, 0.4); transform: scale(1.01); }
+            100% { background-color: transparent; transform: scale(1); }
+        }
+        .flash-row td { animation: flashRow 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .highlight-time { color: var(--apple-purple); font-weight: 700; font-size: 13px; }
+        .highlight-diff { color: #fff; font-weight: 700; font-size: 13px; background: var(--apple-green); padding: 3px 8px; border-radius: 6px; box-shadow: 0 2px 6px rgba(52, 199, 89, 0.3); display: inline-block; line-height: 1; }
+        
+        .rate-high { color: var(--apple-green); font-weight: 800; font-size: 13px; background: rgba(52, 199, 89, 0.12); padding: 3px 8px; border-radius: 4px;}
+        .rate-normal { color: var(--apple-blue); font-weight: 700; font-size: 13px; background: rgba(0, 122, 255, 0.12); padding: 3px 8px; border-radius: 4px;}
+        .rate-low { color: var(--apple-red); font-weight: 800; font-size: 13px; background: rgba(255, 59, 48, 0.12); padding: 3px 8px; border-radius: 4px;}
+        .rate-empty { color: var(--text-muted); font-weight: 600; font-size: 13px; }
+
+        .btn-del-row { background: none; border: none; color: var(--apple-red); cursor: pointer; padding: 2px 6px; border-radius: 6px; opacity: 0; transition: opacity 0.2s; font-size: 14px; }
+        tbody tr:hover .btn-del-row { opacity: 1; }
+
+        @media (max-width: 600px) {
+            .header-controls { flex-direction: column; align-items: stretch; }
+            .btn-group { justify-content: space-between; }
+            .btn-group button { flex: 1; justify-content: center; }
+            .input-row { flex-direction: column; align-items: stretch; }
+            .input-wrapper { width: 100%; } .input-wrapper input { width: 100%; }
+            .summary-grid { grid-template-columns: repeat(2, 1fr); }
+            .target-panel { flex-direction: column; text-align: center; }
+        }
+
+        .modal-overlay, .apple-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 900; display: none; opacity: 0; transition: opacity 0.2s ease; }
+        .modal-overlay.show, .apple-overlay.show { opacity: 1; display: flex; justify-content: center; align-items: center; }
+        .settings-modal, .apple-dialog { background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); transform: scale(0.95); transition: transform 0.2s ease-out; backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);}
+        .settings-modal { width: 90%; max-width: 360px; padding: 25px; }
+        .apple-dialog { width: 280px; text-align: center; overflow: hidden; }
+        .modal-overlay.show .settings-modal, .apple-overlay.show .apple-dialog { transform: scale(1); }
+        
+        .apple-dialog-content { padding: 24px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;}
+        .apple-dialog-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; width: 100%; text-align: center; color: var(--text-main); }
+        .apple-dialog-msg { font-size: 14px; opacity: 0.85; line-height: 1.5; width: 100%; text-align: center; color: var(--text-main); word-break: break-word; }
+        .apple-dialog-input { width: 100%; margin-top: 16px; text-align: center; box-sizing: border-box;}
+        
+        .apple-dialog-buttons { display: flex; border-top: 1px solid var(--apple-separator); }
+        .apple-btn { flex: 1; background: none; border-radius: 0; padding: 12px; font-size: 16px; color: var(--apple-blue); font-weight: 400; transition: background 0.1s; border: none; cursor: pointer; display: flex; justify-content: center; align-items: center; text-align: center;}
+        .apple-btn:hover { background: rgba(0,0,0,0.05); }
+        [data-theme="dark"] .apple-btn:hover { background: rgba(255,255,255,0.05); }
+        .apple-btn.bold { font-weight: 600; }
+        .apple-btn.danger { color: var(--apple-red); }
+        .apple-btn:not(:last-child) { border-right: 1px solid var(--apple-separator); }
+
+        .setting-item { margin-bottom: 20px; }
+        .setting-item label { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 600; font-size: 14px; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; padding: 0; border: none;}
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: var(--input-bg); border-radius: 10px; }
+        input[type=range]::-webkit-slider-thumb { height: 20px; width: 20px; border-radius: 50%; background: var(--apple-blue); -webkit-appearance: none; margin-top: -7px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+        .bg-preview { width: 100%; height: 90px; border-radius: 12px; background-size: cover; background-position: center; border: 2px dashed var(--glass-border); margin-bottom: 10px; display: flex; justify-content: center; align-items: center; color: var(--text-muted); font-size: 24px;}
+
+        @keyframes confettiFall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+        .confetti-piece { position: fixed; width: 10px; height: 10px; border-radius: 2px; animation: confettiFall linear forwards; z-index: 9999; pointer-events: none; }
+        .kbd-hint { font-size: 11px; color: var(--text-muted); opacity: 0.7; margin-left: 4px; }
+        kbd { background: var(--glass-card); border: 1px solid var(--glass-border); border-radius: 4px; padding: 1px 5px; font-size: 11px; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+<div class="bg-layer" id="bgLayer"></div>
+
+<div class="app-container">
+    
+    <div class="top-nav">
+        <h1><i class="ph-fill ph-plant" style="color: var(--apple-green);"></i> 向阳花 Station <span style="font-size:12px; background:var(--glass-border); padding:2px 8px; border-radius:10px; color:var(--text-main)">v1.0.5</span></h1>
+        <div class="top-right-tools">
+            <button class="tool-btn" id="settingsBtn" title="偏好设置"><i class="ph-fill ph-gear"></i></button>
+            <button class="tool-btn" id="themeBtn" title="切换主题"><i class="ph-fill ph-moon"></i></button>
+        </div>
+    </div>
+    
+    <div class="app-grid">
+        
+        <div class="glass-panel header-controls item-controls">
+            <div class="select-group">
+                <i class="ph-fill ph-notebook" style="font-size:24px; color:var(--apple-blue)"></i>
+                <select id="sessionSelect"></select>
+            </div>
+            <div class="btn-group">
+                <button class="btn-new" id="btnNewSession"><i class="ph-bold ph-plus"></i> 新建</button>
+                <button class="btn-rename" id="btnRenameSession"><i class="ph-bold ph-pencil-simple"></i> 改名</button>
+                <button class="btn-del" id="btnDelSession"><i class="ph-bold ph-trash"></i> 删除</button>
+            </div>
+        </div>
+
+        <div class="glass-panel target-panel item-target">
+            <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--apple-orange); font-size: 16px;">
+                🎯 目标：<input type="number" id="targetInput" placeholder="设定本轮目标数..."> 
+            </div>
+            <div style="font-size: 15px; font-weight: 600;">
+                <span id="progressText" style="color: var(--apple-green); font-weight: 800; font-size: 18px;" data-val="0">0%</span> 
+                <span style="color: var(--text-muted); font-size: 13px;">(差 <span id="remainingText" data-val="0">0</span>)</span>
+            </div>
+            <div class="eta-display" id="etaText"><i class="ph-fill ph-hourglass-high"></i> 预测中</div>
+        </div>
+
+        <div class="summary-grid item-summary">
+            <div class="glass-card">
+                <div class="card-title"><i class="ph-fill ph-timer"></i> 纯享耗时</div>
+                <div class="card-value" id="sumMins" data-val="0">0分钟</div>
+            </div>
+            <div class="glass-card">
+                <div class="card-title"><i class="ph-fill ph-bag"></i> 有效新增</div>
+                <div class="card-value" style="color: var(--apple-green);" id="sumFlowers" data-val="0">0</div>
+            </div>
+            <div class="glass-card">
+                <div class="card-title"><i class="ph-fill ph-trend-up"></i> 均效</div>
+                <div class="card-value" style="color: var(--apple-blue);" id="avgRate" data-val="0">0.0</div>
+            </div>
+            <div class="glass-card">
+                <div class="card-title"><i class="ph-fill ph-lightning"></i> 产能/小时</div>
+                <div class="card-value" style="color: var(--apple-purple);" id="hourlyRate" data-val="0">0</div>
+            </div>
+        </div>
+        
+        <div class="glass-panel input-row item-input">
+            <div class="input-group">
+                <div class="input-wrapper"><i class="ph-fill ph-clock" style="font-size: 20px; color: var(--text-muted);"></i><input type="datetime-local" id="timeInput" required></div>
+                <div class="input-wrapper"><i class="ph-fill ph-flower-lotus" style="font-size: 20px; color: var(--apple-orange);"></i><input type="number" id="flowerInput" placeholder="输入背包总数..." required></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn-add" id="btnAddRecord"><i class="ph-bold ph-check"></i> 录入 <span class="kbd-hint"><kbd>Enter</kbd></span></button>
+                <button class="btn-del" id="btnUndo"><i class="ph-bold ph-arrow-u-up-left"></i> 撤销</button>
+            </div>
+        </div>
+
+        <div class="glass-panel item-chart">
+            <div style="position: absolute; top: 15px; left: 15px; right: 15px; bottom: 15px;">
+                <canvas id="rateChart"></canvas>
+            </div>
+        </div>
+
+        <div class="glass-panel item-table">
+            <div class="table-responsive" id="scrollContainer">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><i class="ph-bold ph-hash"></i></th>
+                            <th><i class="ph-bold ph-calendar-blank"></i> 时间</th>
+                            <th><i class="ph-bold ph-bag"></i> 总数</th>
+                            <th><i class="ph-bold ph-hourglass"></i> 耗时</th>
+                            <th><i class="ph-bold ph-fire"></i> 新增</th>
+                            <th><i class="ph-bold ph-activity"></i> 分效</th>
+                            <th><i class="ph-bold ph-lightning"></i> 时效</th>
+                            <th style="width:36px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="settings-modal" id="settingsModal" onclick="event.stopPropagation()">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0; font-size: 18px;"><i class="ph-fill ph-sliders"></i> 偏好设置</h3>
+            <i class="ph-bold ph-x" style="font-size: 20px; cursor: pointer;" id="closeSettings"></i>
+        </div>
+        <div class="setting-item">
+            <label>🖼️ 桌面壁纸</label>
+            <div class="bg-preview" id="bgPreview"><i class="ph-fill ph-image"></i></div>
+            <div style="display: flex; gap: 10px;">
+                <input type="file" id="bgUploader" accept="image/*" style="display:none">
+                <button class="btn-new" id="btnBgSelect" style="flex:1; justify-content:center;">选择</button>
+                <button class="btn-del" id="btnBgClear" style="flex:1; justify-content:center;">清除</button>
+            </div>
+        </div>
+        <div class="setting-item">
+            <label>
+                <span>💧 面板不透明度 (0全透 - 100实体)</span>
+                <span id="opacityValueDisplay" style="color: var(--apple-blue);">65%</span>
+            </label>
+            <input type="range" id="opacitySlider" min="0" max="100" value="65">
+        </div>
+        <hr style="border: none; border-top: 1px solid var(--apple-separator); margin: 20px 0;">
+        <div class="setting-item" style="margin-bottom: 0;">
+            <label>💾 数据备份与恢复</label>
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button class="btn-new" id="btnExport" style="flex:1; justify-content:center; background:var(--apple-green)"><i class="ph-bold ph-download-simple"></i> 导出</button>
+                <input type="file" id="dataUploader" accept=".json" style="display:none">
+                <button class="btn-del" id="btnImport" style="flex:1; justify-content:center; color:var(--apple-blue); background:rgba(0,122,255,0.1);"><i class="ph-bold ph-upload-simple"></i> 导入</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="apple-overlay" id="appleOverlay">
+    <div class="apple-dialog" id="appleDialog"></div>
+</div>
+
+<script>
+    const CONFIG = {
+        RATE_HIGH_THRESHOLD: 1.15,    
+        RATE_LOW_THRESHOLD: 0.85,     
+        ANIM_DURATION_MS: 800,        
+        BG_MAX_SIZE: 1920,            
+        BG_JPEG_QUALITY: 0.6,         
+        DEFAULT_TARGET: 10000,        
+        VIRTUAL_SCROLL_BUFFER: 10,    
+        ROW_HEIGHT: 34,               
+    };
+
+    const DialogEngine = {
+        close() {
+            const overlay = document.getElementById('appleOverlay');
+            overlay.classList.remove('show');
+            setTimeout(() => { overlay.style.display = 'none'; }, 200);
+        },
+        show(options) {
+            return new Promise((resolve) => {
+                const overlay = document.getElementById('appleOverlay');
+                const dialog = document.getElementById('appleDialog');
+                let html = `<div class="apple-dialog-content">`;
+                if (options.title) html += `<div class="apple-dialog-title">${options.title}</div>`;
+                if (options.msg) html += `<div class="apple-dialog-msg">${options.msg}</div>`;
+                if (options.type === 'prompt') {
+                    const defaultVal = options.defaultValue ? ` value="${options.defaultValue}"` : '';
+                    html += `<input type="text" class="apple-dialog-input" id="appleInput" placeholder="${options.placeholder || ''}"${defaultVal} autocomplete="off">`;
+                }
+                html += `</div><div class="apple-dialog-buttons">`;
+                if (options.type === 'alert') {
+                    html += `<button class="apple-btn bold" id="appleOkBtn">好</button>`;
+                } else {
+                    html += `<button class="apple-btn" id="appleCancelBtn">取消</button><button class="apple-btn bold ${options.danger ? 'danger' : ''}" id="appleOkBtn">确定</button>`;
+                }
+                html += `</div>`;
+                dialog.innerHTML = html;
+                overlay.style.display = 'flex';
+                requestAnimationFrame(() => overlay.classList.add('show'));
+
+                const okBtn = document.getElementById('appleOkBtn');
+                const cancelBtn = document.getElementById('appleCancelBtn');
+                const input = document.getElementById('appleInput');
+                if (input) {
+                    setTimeout(() => { input.focus(); input.select(); }, 50);
+                    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') okBtn.click(); });
+                }
+                if (okBtn) okBtn.onclick = () => { this.close(); resolve(options.type === 'prompt' ? (input ? input.value : '') : true); };
+                if (cancelBtn) cancelBtn.onclick = () => { this.close(); resolve(options.type === 'prompt' ? null : false); };
+            });
+        },
+        alert(title, msg) { return this.show({ type: 'alert', title, msg }); },
+        confirm(title, msg, danger = false) { return this.show({ type: 'confirm', title, msg, danger }); },
+        prompt(title, placeholder, defaultValue = '') { return this.show({ type: 'prompt', title, placeholder, defaultValue }); }
+    };
+
+    const FluidAnimator = {
+        _handles: {}, 
+        animate(elId, newValue, suffix, isFloat = false) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            if (this._handles[elId]) { cancelAnimationFrame(this._handles[elId]); this._handles[elId] = null; }
+
+            const startValue = parseFloat(el.getAttribute('data-val')) || 0;
+            if (startValue === newValue) {
+                el.innerHTML = (isFloat ? newValue.toFixed(2) : newValue) + suffix;
+                el.setAttribute('data-val', newValue);
+                return;
+            }
+
+            const duration = CONFIG.ANIM_DURATION_MS;
+            let startTimestamp = null;
+
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+                const current = startValue + (newValue - startValue) * ease;
+
+                el.innerHTML = (isFloat ? current.toFixed(2) : Math.round(current)) + suffix;
+
+                if (progress < 1) {
+                    this._handles[elId] = window.requestAnimationFrame(step);
+                } else {
+                    el.innerHTML = (isFloat ? newValue.toFixed(2) : newValue) + suffix;
+                    el.setAttribute('data-val', newValue);
+                    this._handles[elId] = null;
+                }
+            };
+            this._handles[elId] = window.requestAnimationFrame(step);
+        }
+    };
+
+    const ThemeManager = {
+        manualTheme: null, _timer: null,
+        init() { this.checkTheme(); this._scheduleNextCheck(); },
+        _scheduleNextCheck() {
+            if (this._timer) clearTimeout(this._timer);
+            const now = new Date(); const hour = now.getHours(); const min = now.getMinutes(); const sec = now.getSeconds();
+            let nextHour = (hour >= 18 || hour < 6) ? 6 : 18;
+            let minsToNext = (nextHour - hour) * 60 - min;
+            if (minsToNext <= 0) minsToNext += 24 * 60;
+            const msToNext = minsToNext * 60 * 1000 - sec * 1000;
+            this._timer = setTimeout(() => { this.checkTheme(); this._scheduleNextCheck(); }, msToNext);
+        },
+        checkTheme() {
+            if (this.manualTheme !== null) return;
+            const hour = new Date().getHours();
+            this.setTheme((hour >= 18 || hour < 6) ? 'dark' : 'light');
+        },
+        toggleTheme() {
+            this.manualTheme = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'light' : 'dark';
+            this.setTheme(this.manualTheme);
+        },
+        setTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            const btn = document.getElementById('themeBtn');
+            btn.innerHTML = themeName === 'dark' ? '<i class="ph-fill ph-sun" style="color: #f1c40f;"></i>' : '<i class="ph-fill ph-moon" style="color: #2c3e50;"></i>';
+            ChartManager.updateTheme();
+        }
+    };
+
+    const SettingsManager = {
+        SETTINGS_KEY: 'sunflowerSettingsProMax', config: { panelOpacity: 65 }, _db: null,
+        async _initDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open('SunflowerDB', 1);
+                req.onupgradeneeded = (e) => { e.target.result.createObjectStore('assets'); };
+                req.onsuccess = (e) => { this._db = e.target.result; resolve(); };
+                req.onerror = () => reject(req.error);
+            });
+        },
+        async _saveBgToDB(dataUrl) {
+            if (!this._db) return;
+            return new Promise((resolve) => {
+                const tx = this._db.transaction('assets', 'readwrite');
+                tx.objectStore('assets').put(dataUrl, 'bgImage');
+                tx.oncomplete = resolve;
+            });
+        },
+        async _loadBgFromDB() {
+            if (!this._db) return null;
+            return new Promise((resolve) => {
+                const tx = this._db.transaction('assets', 'readonly');
+                const req = tx.objectStore('assets').get('bgImage');
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        },
+        async _clearBgFromDB() {
+            if (!this._db) return;
+            return new Promise((resolve) => {
+                const tx = this._db.transaction('assets', 'readwrite');
+                tx.objectStore('assets').delete('bgImage');
+                tx.oncomplete = resolve;
+            });
+        },
+        async init() {
+            try { await this._initDB(); } catch (e) { console.warn('IndexedDB init failed, falling back.', e); }
+            const saved = localStorage.getItem(this.SETTINGS_KEY);
+            if (saved) { try { this.config = JSON.parse(saved); } catch (e) { } }
+            const bgImage = await this._loadBgFromDB();
+            await this.apply(bgImage);
+        },
+        save() { try { localStorage.setItem(this.SETTINGS_KEY, JSON.stringify(this.config)); } catch (e) { console.warn('Settings save failed:', e); } },
+        async apply(bgImage) {
+            this._applyOpacityOnly();
+            const previewEl = document.getElementById('bgPreview');
+            if (bgImage) {
+                document.documentElement.style.setProperty('--custom-bg', `url(${bgImage})`);
+                if (previewEl) { previewEl.style.backgroundImage = `url(${bgImage})`; previewEl.innerHTML = ''; }
+            } else {
+                document.documentElement.style.removeProperty('--custom-bg');
+                if (previewEl) { previewEl.style.backgroundImage = 'none'; previewEl.innerHTML = '<i class="ph-fill ph-image"></i>'; }
+            }
+        },
+        updateOpacity(val) {
+            this.config.panelOpacity = val;
+            this._applyOpacityOnly();
+            this.save();
+        },
+        _applyOpacityOnly() {
+            let op = parseInt(this.config.panelOpacity);
+            if (isNaN(op)) op = 65;
+            const alpha = op / 100;
+            const cardAlpha = op === 100 ? 1 : (op === 0 ? 0 : Math.max(0, alpha - 0.1));
+            const blur = (op === 0 || op === 100) ? 0 : 12;
+            
+            document.documentElement.style.setProperty('--panel-alpha', alpha);
+            document.documentElement.style.setProperty('--card-alpha', cardAlpha);
+            document.documentElement.style.setProperty('--blur-radius', blur + 'px');
+            
+            const sliderEl = document.getElementById('opacitySlider');
+            const displayEl = document.getElementById('opacityValueDisplay');
+            if (sliderEl) sliderEl.value = op;
+            if (displayEl) displayEl.innerText = op + '%';
+        },
+        async clearBg() {
+            await this._clearBgFromDB();
+            document.getElementById('bgUploader').value = '';
+            document.documentElement.style.removeProperty('--custom-bg');
+            const previewEl = document.getElementById('bgPreview');
+            previewEl.style.backgroundImage = 'none';
+            previewEl.innerHTML = '<i class="ph-fill ph-image"></i>';
+        },
+        handleBgUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = async () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    let { width, height } = img;
+                    const MAX = CONFIG.BG_MAX_SIZE;
+                    if (width > height && width > MAX) { height = Math.round(height * MAX / width); width = MAX; }
+                    else if (height > MAX) { width = Math.round(width * MAX / height); height = MAX; }
+                    canvas.width = width; canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+                    try {
+                        const dataUrl = canvas.toDataURL('image/jpeg', CONFIG.BG_JPEG_QUALITY);
+                        await this._saveBgToDB(dataUrl);
+                        await this.apply(dataUrl);
+                    } catch (err) {
+                        await DialogEngine.alert("错误", "图片缓存失败，请尝试更小的图片。");
+                    }
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const ChartManager = {
+        instance: null,
+        init() {
+            const ctx = document.getElementById('rateChart').getContext('2d');
+            this.instance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: ' 效率走势 (朵/分钟)',
+                        data: [],
+                        borderColor: '#007aff',
+                        backgroundColor: 'rgba(0, 122, 255, 0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#007aff',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        fill: true,
+                        tension: 0.4,
+                        spanGaps: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 400, easing: 'easeOutQuart' },
+                    scales: {
+                        x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#86868b', font: { size: 11 } } },
+                        y: { beginAtZero: false, suggestedMin: 5, suggestedMax: 20, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#86868b', font: { size: 11 } } }
+                    },
+                    plugins: { legend: { display: true, position: 'top', labels: { color: '#86868b', font: { size: 13, weight: 'bold' }, boxWidth: 12 } } }
+                }
+            });
+            this.updateTheme();
+        },
+
+        updateData(labels, dataPts) {
+            if (!this.instance) return;
+            this.instance.data.labels = labels;
+            this.instance.data.datasets[0].data = dataPts;
+            this.instance.update('active');
+        },
+
+        updateTheme() {
+            if (!this.instance) return;
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+            const textColor = isDark ? '#98989d' : '#86868b';
+            const lineColor = isDark ? '#0a84ff' : '#007aff';
+            const ds = this.instance.data.datasets[0];
+            ds.borderColor = lineColor;
+            ds.pointBackgroundColor = lineColor;
+            ds.backgroundColor = isDark ? 'rgba(10, 132, 255, 0.15)' : 'rgba(0, 122, 255, 0.1)';
+            this.instance.options.scales.x.grid.color = gridColor;
+            this.instance.options.scales.y.grid.color = gridColor;
+            this.instance.options.scales.x.ticks.color = textColor;
+            this.instance.options.scales.y.ticks.color = textColor;
+            this.instance.options.plugins.legend.labels.color = textColor;
+            this.instance.update('none');
+        }
+    };
+
+    const VirtualTable = {
+        itemHeight: CONFIG.ROW_HEIGHT,
+        buffer: CONFIG.VIRTUAL_SCROLL_BUFFER,
+        tbody: null,
+        scrollEl: null,
+        records: [],
+        avgRate: 0,
+        newAddId: null,
+        lastStart: -1,
+        lastEnd: -1,
+
+        init() {
+            this.scrollEl = document.getElementById('scrollContainer');
+            this.tbody = document.getElementById('tableBody');
+            this.scrollEl.addEventListener('scroll', () => {
+                window.requestAnimationFrame(() => this.render());
+            });
+        },
+
+        update(records, avgRate, newAddId = null) {
+            this.records = [...records].reverse(); 
+            this.avgRate = avgRate;
+            this.newAddId = newAddId;
+            this.lastStart = -1;
+            this.lastEnd = -1;
+            this.render();
+        },
+
+        formatDisplayTime(tStr) {
+            if (!tStr) return '-';
+            if (tStr.includes('T')) {
+                return tStr.substring(5, 10).replace('-', '/') + ' ' + tStr.substring(11, 16);
+            }
+            return tStr; 
+        },
+
+        render() {
+            const scrollTop = this.scrollEl.scrollTop;
+            const viewHeight = this.scrollEl.clientHeight || 400;
+            const startIdx = Math.max(0, Math.floor(scrollTop / this.itemHeight) - this.buffer);
+            const endIdx = Math.min(this.records.length, Math.ceil((scrollTop + viewHeight) / this.itemHeight) + this.buffer);
+
+            if (this.lastStart === startIdx && this.lastEnd === endIdx) return;
+            this.lastStart = startIdx;
+            this.lastEnd = endIdx;
+
+            const topPad = startIdx * this.itemHeight;
+            const botPad = (this.records.length - endIdx) * this.itemHeight;
+            let html = '';
+
+            if (topPad > 0) {
+                html += `<tr style="height:${topPad}px;border:none;"><td colspan="8" style="padding:0;border:none;"></td></tr>`;
+            }
+
+            const slice = this.records.slice(startIdx, endIdx);
+            const totalLen = this.records.length;
+
+            slice.forEach((rec, idx) => {
+                const realIndex = totalLen - (startIdx + idx);
+                
+                const isFlash = (rec._id && rec._id === this.newAddId);
+                let rowClass = isFlash ? 'flash-row' : '';
+
+                let rateVal = parseFloat(rec.rate);
+                let rateClass = 'rate-empty';
+                let hourlyRateStr = '-';
+                
+                if (!isNaN(rateVal)) {
+                    hourlyRateStr = Math.round(rateVal * 60);
+
+                    if (this.avgRate > 0) {
+                        if (rateVal > this.avgRate * CONFIG.RATE_HIGH_THRESHOLD) rateClass = 'rate-high';
+                        else if (rateVal < this.avgRate * CONFIG.RATE_LOW_THRESHOLD) rateClass = 'rate-low';
+                        else rateClass = 'rate-normal';
+                    } else {
+                        rateClass = 'rate-normal';
+                    }
+                }
+                
+                const origIdx = totalLen - 1 - (startIdx + idx);
+                const displayTimeStr = this.formatDisplayTime(rec.time);
+
+                html += `<tr class="${rowClass.trim()}">
+                    <td style="color:var(--text-muted);font-weight:500;">${realIndex}</td>
+                    <td style="font-weight:600; line-height:1.2;">${displayTimeStr}</td>
+                    <td style="font-weight:700;font-size:14px;">${rec.count}</td>
+                    <td class="highlight-time">${rec.diffMins !== '-' ? rec.diffMins + '分钟' : '-'}</td>
+                    <td>${rec.diffFlowers !== '-' ? '<span class="highlight-diff">' + rec.diffFlowers + '</span>' : '-'}</td>
+                    <td class="${rateClass}">${rec.rate !== '-' ? rec.rate : '-'}</td>
+                    <td class="${rateClass}">${hourlyRateStr}</td>
+                    <td><button class="btn-del-row" data-idx="${origIdx}" title="删除此记录"><i class="ph-bold ph-x"></i></button></td>
+                </tr>`;
+            });
+
+            if (botPad > 0) {
+                html += `<tr style="height:${botPad}px;border:none;"><td colspan="8" style="padding:0;border:none;"></td></tr>`;
+            }
+
+            this.tbody.innerHTML = html;
+            if (this.newAddId) this.newAddId = null;
+
+            this.tbody.querySelectorAll('.btn-del-row').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const origIdx = parseInt(btn.getAttribute('data-idx'));
+                    DataManager.deleteRecord(origIdx);
+                });
+            });
+        }
+    };
+
+    const CelebrationEngine = {
+        _triggered: false,
+        trigger() {
+            if (this._triggered) return;
+            this._triggered = true;
+            const colors = ['#ff3b30', '#ff9500', '#34c759', '#007aff', '#af52de', '#ffcc00'];
+            for (let i = 0; i < 80; i++) {
+                setTimeout(() => {
+                    const el = document.createElement('div');
+                    el.className = 'confetti-piece';
+                    el.style.cssText = `
+                        left: ${Math.random() * 100}vw;
+                        top: -20px;
+                        background: ${colors[Math.floor(Math.random() * colors.length)]};
+                        width: ${6 + Math.random() * 8}px;
+                        height: ${6 + Math.random() * 8}px;
+                        border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+                        animation-duration: ${2 + Math.random() * 2}s;
+                        animation-delay: ${Math.random() * 0.5}s;
+                    `;
+                    document.body.appendChild(el);
+                    el.addEventListener('animationend', () => el.remove());
+                }, i * 30);
+            }
+        },
+        reset() { this._triggered = false; }
+    };
+
+    const DataManager = {
+        STORAGE_KEY: 'sunflowerDataPro',
+        sessionsData: {},
+        currentSessionName: '',
+
+        init() {
+            let saved = null;
+            try {
+                saved = localStorage.getItem(this.STORAGE_KEY);
+                if (saved) {
+                    this.sessionsData = JSON.parse(saved);
+                    for (let name in this.sessionsData) {
+                        if (Array.isArray(this.sessionsData[name])) {
+                            this.sessionsData[name] = { target: CONFIG.DEFAULT_TARGET, records: this.sessionsData[name] };
+                        }
+                        this.sessionsData[name].records.forEach((rec, i) => {
+                            if (!rec._id) rec._id = `migrated_${name}_${i}`;
+                        });
+                    }
+                    const keys = Object.keys(this.sessionsData);
+                    this.currentSessionName = keys[keys.length - 1];
+                } else {
+                    this.sessionsData = { "默认账本": { target: CONFIG.DEFAULT_TARGET, records: [] } };
+                    this.currentSessionName = "默认账本";
+                }
+            } catch (e) {
+                console.error('Data load failed, resetting:', e);
+                this.sessionsData = { "默认账本": { target: CONFIG.DEFAULT_TARGET, records: [] } };
+                this.currentSessionName = "默认账本";
+            }
+
+            this.save();
+            UIController.updateSessionDropdown();
+            UIController.setCurrentTime();
+            document.getElementById('targetInput').value = this.sessionsData[this.currentSessionName].target;
+            this.render(null);
+        },
+
+        save() {
+            try {
+                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.sessionsData));
+            } catch (e) {
+                DialogEngine.alert("存储警告", "数据保存失败，localStorage可能已满！请及时导出备份。");
+            }
+        },
+
+        switchSession() {
+            this._saveCurrentTarget();
+            this.currentSessionName = document.getElementById('sessionSelect').value;
+            document.getElementById('targetInput').value = this.sessionsData[this.currentSessionName].target;
+            CelebrationEngine.reset();
+            this.render(null);
+        },
+
+        _saveCurrentTarget() {
+            const val = parseInt(document.getElementById('targetInput').value) || 0;
+            if (this.sessionsData[this.currentSessionName]) {
+                this.sessionsData[this.currentSessionName].target = val;
+                this.save();
+            }
+        },
+
+        updateTarget() {
+            this._saveCurrentTarget();
+            CelebrationEngine.reset();
+            this.render(null);
+        },
+
+        async createNewSession() {
+            const newName = await DialogEngine.prompt("新建账本", "例如: 夜间挂机");
+            if (!newName || newName.trim() === '') return;
+            if (this.sessionsData[newName.trim()]) {
+                await DialogEngine.alert("创建失败", "账本名称已存在！");
+                return;
+            }
+            const name = newName.trim();
+            this.sessionsData[name] = { target: CONFIG.DEFAULT_TARGET, records: [] };
+            this.currentSessionName = name;
+            document.getElementById('targetInput').value = CONFIG.DEFAULT_TARGET;
+            this.save();
+            UIController.updateSessionDropdown();
+            this.render(null);
+        },
+
+        async renameCurrentSession() {
+            const oldName = this.currentSessionName;
+            const newName = await DialogEngine.prompt("重命名账本", "输入新名称", oldName);
+            if (!newName || newName.trim() === '' || newName.trim() === oldName) return;
+            const trimmed = newName.trim();
+            if (this.sessionsData[trimmed]) {
+                await DialogEngine.alert("失败", "该名称已存在！");
+                return;
+            }
+            const newData = {};
+            for (let key in this.sessionsData) {
+                newData[key === oldName ? trimmed : key] = this.sessionsData[key];
+            }
+            this.sessionsData = newData;
+            this.currentSessionName = trimmed;
+            this.save();
+            UIController.updateSessionDropdown();
+        },
+
+        async deleteCurrentSession() {
+            if (Object.keys(this.sessionsData).length <= 1) {
+                await DialogEngine.alert("拒绝", "请至少保留一个账本！");
+                return;
+            }
+            if (await DialogEngine.confirm("删除账本", `确认要彻底删除【${this.currentSessionName}】吗？`, true)) {
+                delete this.sessionsData[this.currentSessionName];
+                const keys = Object.keys(this.sessionsData);
+                this.currentSessionName = keys[keys.length - 1];
+                document.getElementById('targetInput').value = this.sessionsData[this.currentSessionName].target;
+                this.save();
+                UIController.updateSessionDropdown();
+                CelebrationEngine.reset();
+                this.render(null);
+            }
+        },
+
+        _getMinutesDiff(t1, t2) {
+            if (t1.includes('T') && t2.includes('T')) {
+                const d1 = new Date(t1);
+                const d2 = new Date(t2);
+                return Math.round((d2 - d1) / 60000);
+            }
+            let time1 = t1.includes('T') ? t1.split('T')[1] : t1;
+            let time2 = t2.includes('T') ? t2.split('T')[1] : t2;
+            const [h1, m1] = time1.split(':').map(Number);
+            const [h2, m2] = time2.split(':').map(Number);
+            let mins1 = h1 * 60 + m1;
+            let mins2 = h2 * 60 + m2;
+            if (mins2 < mins1) mins2 += 24 * 60; 
+            return mins2 - mins1;
+        },
+
+        async addRecord() {
+            const timeVal = document.getElementById('timeInput').value;
+            const flowerVal = parseInt(document.getElementById('flowerInput').value);
+            if (!timeVal || isNaN(flowerVal)) {
+                await DialogEngine.alert("提示", "请输入完整的数据。");
+                return;
+            }
+
+            const records = this.sessionsData[this.currentSessionName].records;
+            const newId = `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const newRecord = { _id: newId, time: timeVal, count: flowerVal, diffMins: '-', diffFlowers: '-', rate: '-' };
+
+            if (records.length > 0) {
+                const lastRecord = records[records.length - 1];
+                const diffMins = this._getMinutesDiff(lastRecord.time, timeVal);
+                const diffFlowers = flowerVal - lastRecord.count;
+
+                if (diffMins <= 0) {
+                    await DialogEngine.alert("时间有误", "新时间必须比上一次靠后。");
+                    return;
+                }
+                
+                if (diffFlowers < 0) {
+                    await DialogEngine.alert("数据异常", `存货减少了 ${Math.abs(diffFlowers)} 朵，请确认数据。\n(上一次登记为：${lastRecord.count} 朵)`);
+                    return;
+                }
+
+                newRecord.diffMins = diffMins;
+                newRecord.diffFlowers = '+' + diffFlowers;
+                newRecord.rate = diffMins > 0 ? (diffFlowers / diffMins).toFixed(2) : '-';
+            }
+
+            records.push(newRecord);
+            this.save();
+            document.getElementById('flowerInput').value = '';
+            UIController.setCurrentTime();
+            this.render(newId); 
+            document.getElementById('flowerInput').focus();
+        },
+
+        async deleteRecord(origIdx) {
+            const records = this.sessionsData[this.currentSessionName].records;
+            if (origIdx < 0 || origIdx >= records.length) return;
+
+            const rec = records[origIdx];
+            
+            let dispTime = VirtualTable.formatDisplayTime(rec.time);
+            const confirmed = await DialogEngine.confirm(
+                "删除记录",
+                `确认删除 ${dispTime} 的记录（${rec.count} 朵）？\n注意：删除中间记录后，前后记录间隔数据将自动合并。`,
+                true
+            );
+            if (!confirmed) return;
+
+            records.splice(origIdx, 1);
+
+            if (origIdx < records.length && origIdx > 0) {
+                const prev = records[origIdx - 1];
+                const curr = records[origIdx];
+                const dm = this._getMinutesDiff(prev.time, curr.time);
+                const df = curr.count - prev.count;
+                curr.diffMins = dm;
+                curr.diffFlowers = '+' + df;
+                curr.rate = dm > 0 ? (df / dm).toFixed(2) : '-';
+            } else if (origIdx < records.length && origIdx === 0) {
+                records[0].diffMins = '-';
+                records[0].diffFlowers = '-';
+                records[0].rate = '-';
+            }
+
+            this.save();
+            this.render(null);
+        },
+
+        async undoLast() {
+            const records = this.sessionsData[this.currentSessionName].records;
+            if (records.length === 0) return;
+            if (await DialogEngine.confirm("撤销记录", "确定撤销最后一次打卡？", true)) {
+                records.pop();
+                this.save();
+                this.render(null);
+            }
+        },
+
+        exportData() {
+            const exportObj = {
+                data: this.sessionsData,
+                settings: SettingsManager.config,
+                version: 9,
+                timestamp: new Date().toISOString()
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", `向阳花Station备份_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.json`);
+            a.click();
+        },
+
+        importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed.data) throw new Error("Format Invalid");
+                    this.sessionsData = parsed.data;
+                    const keys = Object.keys(this.sessionsData);
+                    this.currentSessionName = keys[keys.length - 1];
+                    this.save();
+                    if (parsed.settings) {
+                        SettingsManager.config = parsed.settings;
+                        SettingsManager.save();
+                        SettingsManager._applyOpacityOnly();
+                    }
+                    UIController.updateSessionDropdown();
+                    document.getElementById('targetInput').value = this.sessionsData[this.currentSessionName].target;
+                    this.render(null);
+                    document.getElementById('dataUploader').value = '';
+                    await DialogEngine.alert("成功 🎉", "历史数据已恢复！");
+                    UIController.toggleSettings();
+                } catch (err) {
+                    await DialogEngine.alert("失败", "文件格式不正确，导入中止。");
+                }
+            };
+            reader.readAsText(file);
+        },
+
+        render(newAddId) {
+            const sessionObj = this.sessionsData[this.currentSessionName] || { target: CONFIG.DEFAULT_TARGET, records: [] };
+            UIController.renderSummary(sessionObj, newAddId);
+        }
+    };
+
+    // ==========================================
+    // UI 控制器
+    // ==========================================
+    const UIController = {
+        init() {
+            VirtualTable.init();
+            this.bindEvents();
+        },
+
+        bindEvents() {
+            document.addEventListener("visibilitychange", () => {
+                if (document.visibilityState === "visible") this.syncTimeIfNotEditing();
+            });
+            window.addEventListener("focus", () => this.syncTimeIfNotEditing());
+
+            document.getElementById('settingsBtn').addEventListener('click', () => this.toggleSettings());
+            document.getElementById('themeBtn').addEventListener('click', () => ThemeManager.toggleTheme());
+            document.getElementById('closeSettings').addEventListener('click', () => this.toggleSettings());
+            document.getElementById('modalOverlay').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('modalOverlay')) this.toggleSettings();
+            });
+
+            document.getElementById('sessionSelect').addEventListener('change', () => DataManager.switchSession());
+            document.getElementById('btnNewSession').addEventListener('click', () => DataManager.createNewSession());
+            document.getElementById('btnRenameSession').addEventListener('click', () => DataManager.renameCurrentSession());
+            document.getElementById('btnDelSession').addEventListener('click', () => DataManager.deleteCurrentSession());
+
+            document.getElementById('targetInput').addEventListener('change', () => DataManager.updateTarget());
+
+            document.getElementById('btnAddRecord').addEventListener('click', () => DataManager.addRecord());
+            document.getElementById('btnUndo').addEventListener('click', () => DataManager.undoLast());
+
+            document.getElementById('flowerInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); DataManager.addRecord(); }
+            });
+
+            document.getElementById('opacitySlider').addEventListener('input', (e) => SettingsManager.updateOpacity(e.target.value));
+            document.getElementById('bgUploader').addEventListener('change', (e) => SettingsManager.handleBgUpload(e));
+            document.getElementById('btnBgSelect').addEventListener('click', () => document.getElementById('bgUploader').click());
+            document.getElementById('btnBgClear').addEventListener('click', () => SettingsManager.clearBg());
+            document.getElementById('btnExport').addEventListener('click', () => DataManager.exportData());
+            document.getElementById('btnImport').addEventListener('click', () => document.getElementById('dataUploader').click());
+            document.getElementById('dataUploader').addEventListener('change', (e) => DataManager.importData(e));
+        },
+
+        setCurrentTime() {
+            const now = new Date();
+            const tzOffset = now.getTimezoneOffset() * 60000;
+            const localISOTime = (new Date(now - tzOffset)).toISOString().slice(0, 16);
+            document.getElementById('timeInput').value = localISOTime;
+        },
+
+        syncTimeIfNotEditing() {
+            if (document.activeElement !== document.getElementById('timeInput')) this.setCurrentTime();
+        },
+
+        updateSessionDropdown() {
+            const select = document.getElementById('sessionSelect');
+            select.innerHTML = '';
+            for (let name in DataManager.sessionsData) {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                if (name === DataManager.currentSessionName) option.selected = true;
+                select.appendChild(option);
+            }
+        },
+
+        toggleSettings() {
+            const overlay = document.getElementById('modalOverlay');
+            if (overlay.classList.contains('show')) {
+                overlay.classList.remove('show');
+                setTimeout(() => { overlay.style.display = 'none'; }, 300);
+            } else {
+                overlay.style.display = 'flex';
+                requestAnimationFrame(() => overlay.classList.add('show'));
+            }
+        },
+
+        renderSummary(sessionObj, newAddId) {
+            const { records, target } = sessionObj;
+            const etaEl = document.getElementById('etaText');
+
+            if (records.length === 0) {
+                FluidAnimator.animate('sumMins', 0, '分钟');
+                FluidAnimator.animate('sumFlowers', 0, '');
+                FluidAnimator.animate('avgRate', 0, '', true);
+                FluidAnimator.animate('hourlyRate', 0, '');
+                FluidAnimator.animate('progressText', 0, '%', true);
+                FluidAnimator.animate('remainingText', target || 0, '');
+                etaEl.innerHTML = "<i class='ph-fill ph-hourglass-high'></i> 等待数据";
+                VirtualTable.update([], 0, null);
+                ChartManager.updateData([], []);
+                return;
+            }
+
+            let validMins = 0, validEarned = 0;
+            const chartLabels = [], chartData = [];
+
+            records.forEach((rec, i) => {
+                let labelTime = rec.time;
+                if (labelTime.includes('T')) {
+                    labelTime = labelTime.substring(5, 10).replace('-', '/') + ' ' + labelTime.substring(11, 16);
+                }
+
+                if (i === 0) {
+                    chartLabels.push(labelTime);
+                    chartData.push(NaN); 
+                    return;
+                }
+
+                validMins += parseInt(rec.diffMins) || 0;
+                validEarned += parseInt((rec.diffFlowers || '').replace('+', '')) || 0;
+                chartLabels.push(labelTime);
+                chartData.push(parseFloat(rec.rate));
+            });
+
+            const remaining = Math.max(0, target - validEarned);
+            const prog = target > 0 ? Math.min(100, validEarned / target * 100) : 0;
+            
+            FluidAnimator.animate('progressText', prog, '%', true);
+            FluidAnimator.animate('remainingText', remaining, '');
+
+            const avgRate = validMins > 0 ? (validEarned / validMins) : 0;
+            FluidAnimator.animate('sumMins', validMins, '分钟');
+            FluidAnimator.animate('sumFlowers', validEarned, '');
+            FluidAnimator.animate('avgRate', avgRate, '', true);
+            FluidAnimator.animate('hourlyRate', Math.round(avgRate * 60), '');
+
+            if (avgRate > 0 && remaining > 0) {
+                const remMins = remaining / avgRate;
+                etaEl.innerHTML = `<i class='ph-fill ph-clock'></i> 剩余 ${Math.floor(remMins / 60)}小时 ${Math.round(remMins % 60)}分钟`;
+                etaEl.style.color = "var(--apple-red)";
+            } else if (remaining <= 0 && target > 0) {
+                etaEl.innerHTML = `<i class='ph-fill ph-check-circle'></i> 目标达成！`;
+                etaEl.style.color = "var(--apple-green)";
+                CelebrationEngine.trigger(); 
+            } else {
+                etaEl.innerHTML = `<i class='ph-fill ph-hourglass-high'></i> 预测中`;
+                etaEl.style.color = '';
+            }
+
+            ChartManager.updateData(chartLabels, chartData);
+            VirtualTable.update(records, avgRate, newAddId);
+        }
+    };
+
+    window.onload = async function () {
+        ThemeManager.init();
+        await SettingsManager.init(); 
+        ChartManager.init();
+        UIController.init();
+        DataManager.init();
+    };
+</script>
+
+</body>
+</html>
